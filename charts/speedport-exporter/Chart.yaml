@@ -1,0 +1,6 @@
+apiVersion: v2
+name: speedport-exporter
+description: Prometheus exporter for the Telekom Speedport 7 router
+type: application
+version: 0.1.0
+appVersion: "0.1.0"

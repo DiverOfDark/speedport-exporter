@@ -1,0 +1,71 @@
+{{- if .Values.prometheusRule.enabled }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "speedport-exporter.labels" . | nindent 4 }}
+    {{- with .Values.prometheusRule.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    - name: speedport.rules
+      rules:
+        - alert: SpeedportUnreachable
+          expr: speedport_up == 0 or absent(speedport_up)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Speedport status API is not answering
+            description: >-
+              The exporter cannot read {{`{{ $labels.instance }}`}} or is not
+              scraped, so the other Speedport alerts cannot fire.
+
+        - alert: SpeedportInternetDown
+          expr: speedport_internet_up == 0
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: Speedport reports the internet connection down
+
+        - alert: SpeedportOnLTEFallback
+          expr: speedport_internet_up == 1 and speedport_broadband_up == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Fibre/DSL is down, internet runs over the LTE fallback
+
+        - alert: SpeedportOpticalRxPowerLow
+          expr: speedport_optical_rx_power_dbm <= {{ .Values.prometheusRule.rxPowerWarningDbm }}
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Fibre receive level is {{`{{ $value }}`}} dBm"
+            description: >-
+              GPON class B+ needs at least -28 dBm. Check and clean the fibre
+              connector and patch cable; if it stays low, report it to the
+              provider.
+
+        - alert: SpeedportOpticalRxPowerCritical
+          expr: speedport_optical_rx_power_dbm <= {{ .Values.prometheusRule.rxPowerCriticalDbm }}
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Fibre receive level is {{`{{ $value }}`}} dBm, at the receiver's limit"
+
+        - alert: SpeedportGponSignalFail
+          expr: delta(speedport_gpon_signal_fail[1h]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{`{{ $value }}`}} new GPON signal-fail events in the last hour"
+            description: >-
+              The optical signal dropped below the receiver threshold. Usually
+              shows up together with a low receive level.
+{{- end }}

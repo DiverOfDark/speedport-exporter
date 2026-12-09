@@ -1,0 +1,17 @@
+{{- if .Values.grafanaDashboard.enabled }}
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    {{- include "speedport-exporter.labels" . | nindent 4 }}
+spec:
+  allowCrossNamespaceImport: true
+  instanceSelector:
+    {{- toYaml .Values.grafanaDashboard.instanceSelector | nindent 4 }}
+  datasources:
+    - inputName: DS_PROMETHEUS
+      datasourceName: {{ .Values.grafanaDashboard.datasourceName }}
+  json: |
+    {{- .Files.Get "dashboards/speedport.json" | nindent 4 }}
+{{- end }}

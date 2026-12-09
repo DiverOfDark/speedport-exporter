@@ -1,0 +1,46 @@
+# Base URL of the router. speedport.ip only resolves through the router's own
+# DNS, so in a cluster use its LAN address.
+routerUrl: http://192.168.2.1
+
+image:
+  repository: ghcr.io/diverofdark/speedport-exporter
+  tag: latest
+  pullPolicy: IfNotPresent
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+resources:
+  requests: { cpu: 5m, memory: 8Mi }
+  limits: { memory: 32Mi }
+
+service:
+  port: 9877
+
+serviceMonitor:
+  enabled: true
+  interval: 60s
+  scrapeTimeout: 30s
+  labels: {}
+
+prometheusRule:
+  enabled: true
+  labels: {}
+  # Received optical power thresholds in dBm. GPON class B+ receivers need
+  # at least -28 dBm; warn a little before that.
+  rxPowerWarningDbm: -27
+  rxPowerCriticalDbm: -28
+
+grafanaDashboard:
+  enabled: false
+  # GrafanaDashboard CR for grafana-operator.
+  instanceSelector:
+    matchLabels:
+      dashboards: grafana
+  datasourceName: Prometheus
+
+# Extra manifests rendered as-is (e.g. a GitImage that builds the image).
+additionalObjects: []
